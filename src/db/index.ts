@@ -1,6 +1,4 @@
-import { createDb } from "./client";
-
-type Db = ReturnType<typeof createDb>;
+import { createDb, type Db } from "./client";
 
 // Kept on globalThis so hot reloads in development reuse one connection.
 const globalForDb = globalThis as unknown as { db?: Db };
