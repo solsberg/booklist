@@ -1,6 +1,8 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { cn } from "cn";
 import { connection } from "next/server";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { listBooks, type ListedBook } from "@/db/user-books";
 import { getCurrentUserId } from "@/lib/current-user";
@@ -16,6 +18,12 @@ export default function Home() {
         Keep track of books you want to read, are reading, or have read.
       </p>
       <AddBookForm />
+      <div className="mt-3 flex justify-end">
+        {/* cn resolves clashing classes, as Button does. */}
+        <Link href="/import" className={cn(buttonVariants({ variant: "outline" }))}>
+          Import books
+        </Link>
+      </div>
       <Suspense
         fallback={<p className="mt-10 text-muted-foreground">Loading…</p>}
       >

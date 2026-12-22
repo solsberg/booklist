@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { READING_STATUSES, STATUS_LABELS } from "@/lib/reading-status";
+import { StatusSelect } from "@/components/status-select";
 import { addBookAction } from "./actions";
 
 export function AddBookForm() {
@@ -29,20 +29,13 @@ export function AddBookForm() {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="status">List</Label>
-          <select
+          <StatusSelect
             // React ignores a changed defaultValue on a select; a new key remounts it.
             key={state.status}
             id="status"
             name="status"
             defaultValue={state.status}
-            className="h-8 rounded-lg border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {READING_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         <Button type="submit" disabled={pending}>
           Add book
