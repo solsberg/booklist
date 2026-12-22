@@ -55,24 +55,32 @@ In `src/app/actions.ts`, add `importBooksAction(previous, formData)`:
 - Read the file with `await file.text()`, call `readBookCsv`, then `importBooks`, then `refresh()`.
 - Return an `ImportBooksState`: either `{ error }`, or `{ imported, skipped: { line, reason }[] }` with the duplicates merged into `skipped` and sorted by line.
 
-### 5. Import form
+### 5. Import page and form
 
-- Pull the reading list `<select>` out of `src/app/add-book-form.tsx` into a small shared component (for example `src/app/status-select.tsx`) so both forms use the same control and default.
-- New client component `src/app/import-books-form.tsx`, using `useActionState(importBooksAction, {})`:
+- Pull the reading list `<select>` out of `src/app/add-book-form.tsx` into a small shared component (for example `src/components/status-select.tsx`) so both forms use the same control and default.
+- New client component `src/app/import/import-books-form.tsx`, using `useActionState(importBooksAction, {})`:
   - A file input labelled "CSV file" with `accept=".csv,text/csv"`.
   - The shared list select, labelled "List", defaulting to "Want to read".
-  - An "Import books" button, disabled while pending.
+  - An "Import books" submit button, disabled while pending.
   - A short hint: "Needs a header row with a title column; author is optional."
   - After a run: "Imported 12 books." and, if any rows were skipped, a list such as "Line 5: no title" and "Line 9: already on your lists". Errors use `role="alert"`, as the add form does.
-- Place it on the home page in `src/app/page.tsx` below the add form. A `<details>` element titled "Import from a CSV file" keeps it out of the way until needed.
+- New page `src/app/import/page.tsx` at `/import`:
+  - Heading "Import books", a sentence explaining the CSV format, then the form.
+  - A "Back to your books" link to `/`.
+  - The page shows the result after an import rather than redirecting, so the user can read which rows were skipped. They go back to their lists with the link.
+- On the home page, `src/app/page.tsx`, add an "Import books" link to `/import` near the add form. Use `next/link` styled with `buttonVariants({ variant: "outline" })`, so it looks like a button but is a real link.
+- Check that the home page shows the newly imported books when the user goes back, both with the link and with the browser's back button. If the client router shows a stale list, refresh the home page's data in the action as well.
 
 ### 6. Browser tests
 
 In a new file `e2e/import-books.spec.ts`, using `setInputFiles` with an in-memory buffer and unique titles, since the test database is kept between runs:
 
-- Import a file of two books onto "Reading"; both appear under Reading and the message says 2 were imported.
-- Import a file with one good row, one row without a title and one duplicate; the good book appears and both skipped rows are reported with their line numbers.
+- From the home page, click "Import books"; the import page opens with "Want to read" selected.
+- Import a file of two books onto "Reading"; the message says 2 were imported. Follow "Back to your books"; both appear under Reading.
+- Import a file with one good row, one row without a title and one duplicate; both skipped rows are reported with their line numbers, and only the good book appears on the home page.
 - Import a file with no `title` column; the error is shown and no books are added.
+
+The last three tests can open `/import` directly.
 
 ### 7. Check and tidy
 
@@ -87,10 +95,11 @@ In a new file `e2e/import-books.spec.ts`, using `setInputFiles` with an in-memor
 | `src/lib/book-csv.ts`, `src/lib/book-csv.test.ts` | New: rows to books, with validation |
 | `src/db/user-books.ts`, `src/db/user-books.test.ts` | Add `importBooks` and tests |
 | `src/app/actions.ts` | Add `importBooksAction` |
-| `src/app/status-select.tsx` | New: shared reading list select |
+| `src/components/status-select.tsx` | New: shared reading list select |
 | `src/app/add-book-form.tsx` | Use the shared select |
-| `src/app/import-books-form.tsx` | New: import form |
-| `src/app/page.tsx` | Show the import form |
+| `src/app/import/page.tsx` | New: import page at `/import` |
+| `src/app/import/import-books-form.tsx` | New: import form |
+| `src/app/page.tsx` | Add an "Import books" link to `/import` |
 | `e2e/import-books.spec.ts` | New: browser tests |
 
 No schema change or migration is needed.
