@@ -29,5 +29,7 @@ This is a web application to help people keep track of books that they want to r
 
 ## Conventions
 - Get the database with `getDb()` from `src/db`. In server components, call `await connection()` before querying, or the result is fixed at build time.
+- Put queries in plain functions that take `db` and `userId` (see `src/db/user-books.ts`) so they can be unit tested. Server actions validate input, then call them.
+- Get the user from `getCurrentUserId()` in `src/lib/current-user.ts`. It returns one shared test user until sign-in is added.
 - Keep `better-sqlite3` on 12.x: 13.2.0 crashes on Node 22.13.1.
 - Better Auth and Open Library search are planned but not set up yet.

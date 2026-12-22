@@ -12,3 +12,5 @@ export function createDb(path: string) {
   sqlite.pragma("foreign_keys = ON"); // SQLite leaves these off by default.
   return drizzle(sqlite, { schema, casing: "snake_case" });
 }
+
+export type Db = ReturnType<typeof createDb>;

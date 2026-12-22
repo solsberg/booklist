@@ -7,9 +7,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
-
-export const READING_STATUSES = ["want_to_read", "reading", "read"] as const;
-export type ReadingStatus = (typeof READING_STATUSES)[number];
+import { READING_STATUSES } from "../lib/reading-status";
 
 const id = () =>
   text()
