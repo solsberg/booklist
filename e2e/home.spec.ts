@@ -1,27 +1,26 @@
 import { expect, test } from "@playwright/test";
+import { inList } from "./helpers";
 
 test("add a book by hand and move it between lists", async ({ page }) => {
   // The test database is kept between runs, so use a new title each time.
   const title = `Test book ${crypto.randomUUID()}`;
-  const list = (name: string) =>
-    page.getByRole("region", { name, exact: true }).getByText(title);
 
   await page.goto("/");
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Author").fill("A. Writer");
   await page.getByRole("button", { name: "Add book" }).click();
-  await expect(list("Want to read")).toBeVisible();
+  await expect(inList(page, "Want to read", title)).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("");
 
   await page.getByRole("button", { name: `Move ${title} to Reading` }).click();
-  await expect(list("Reading")).toBeVisible();
-  await expect(list("Want to read")).toHaveCount(0);
+  await expect(inList(page, "Reading", title)).toBeVisible();
+  await expect(inList(page, "Want to read", title)).toHaveCount(0);
 
   await page.getByRole("button", { name: `Move ${title} to Read`, exact: true }).click();
-  await expect(list("Read")).toBeVisible();
+  await expect(inList(page, "Read", title)).toBeVisible();
 
   await page.reload();
-  await expect(list("Read")).toBeVisible();
+  await expect(inList(page, "Read", title)).toBeVisible();
   await page.screenshot({ path: "test-results/home.png" });
 });
 

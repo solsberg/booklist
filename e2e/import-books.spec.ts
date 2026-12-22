@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { inList } from "./helpers";
 
 // The test database is kept between runs, so each test uses new titles.
 const uniqueTitle = (name: string) => `${name} ${crypto.randomUUID()}`;
@@ -12,9 +13,6 @@ async function importCsv(page: Page, csv: string, list?: string) {
   if (list) await page.getByLabel("List").selectOption(list);
   await page.getByRole("button", { name: "Import books" }).click();
 }
-
-const inList = (page: Page, list: string, title: string) =>
-  page.getByRole("region", { name: list, exact: true }).getByText(title);
 
 test("open the import page from the home page", async ({ page }) => {
   await page.goto("/");
