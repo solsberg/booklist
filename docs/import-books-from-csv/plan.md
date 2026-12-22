@@ -10,11 +10,11 @@ This follows the existing "add a book by hand" flow: a client form using `useAct
 
 ## Decisions
 
-These fill gaps in the spec. Each is a default that can be changed; the ones marked **(confirm)** are worth settling in the spec's open questions before building.
+These fill gaps in the spec. Decisions 2 and 3 were confirmed, and the spec now records all of them.
 
 1. **Columns.** The header row is required. Recognised columns are `title` (required) and `author` (optional). Header names are matched ignoring case and surrounding spaces, so a Goodreads export (`Title`, `Author`) works as is. Other columns are ignored.
-2. **Bad rows are skipped, good rows are imported (confirm).** A row with no title, or with a title or author over 300 characters (the same limit as the add form), is skipped and reported with its line number. The alternative is all-or-nothing: reject the whole file if any row is bad.
-3. **Duplicates are skipped (confirm).** A row is a duplicate if the user already has a book with the same title and author, or if it repeats an earlier row in the file. Comparison ignores case and surrounding spaces. Duplicates are reported as skipped.
+2. **Bad rows are skipped, good rows are imported (confirmed).** A row with no title, or with a title or author over 300 characters (the same limit as the add form), is skipped and reported with its line number. The whole file is not rejected because of one bad row.
+3. **Duplicates are skipped (confirmed).** A row is a duplicate if the user already has a book with the same title and author, or if it repeats an earlier row in the file. Comparison ignores case and surrounding spaces. Duplicates are reported as skipped.
 4. **Whole-file errors stop the import.** No file chosen, an empty file, no `title` column in the header, a file over 1 MB, or more than 1,000 data rows: nothing is imported and the form shows one error message.
 5. **Size limit.** Keep Next.js's default 1 MB body limit for server actions (`experimental.serverActions.bodySizeLimit`), and also check `file.size` in the action so the user gets a clear message.
 6. **CSV parsing.** Write a small parser in the project rather than adding a dependency. It must handle quoted fields, commas and line breaks inside quotes, doubled quotes (`""`), CRLF and LF line endings, a UTF-8 byte order mark, and blank lines. If this proves fiddly, switch to `papaparse`.
@@ -85,7 +85,7 @@ The last three tests can open `/import` directly.
 ### 7. Check and tidy
 
 - Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:e2e`.
-- Update the spec with the decisions confirmed above, under Requirements, Out of scope and Open questions.
+- Update the spec with the decisions above, under Requirements, Out of scope and Open questions.
 
 ## Files
 
