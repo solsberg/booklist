@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb } from "./client";
-import { books, userBooks, users } from "./schema";
+import { books, categories, userBookCategories, userBooks, users } from "./schema";
 
 describe("user_books", () => {
   let db: ReturnType<typeof createDb>;
@@ -53,6 +53,73 @@ describe("user_books", () => {
   it("rejects a book that does not exist", () => {
     expect(() =>
       db.insert(userBooks).values({ userId, bookId: "missing" }).run(),
+    ).toThrow();
+  });
+});
+
+describe("categories", () => {
+  let db: ReturnType<typeof createDb>;
+  let categoryId: string;
+  const ann = "ann";
+  const bob = "bob";
+
+  beforeEach(() => {
+    db = createDb(":memory:");
+    migrate(db, { migrationsFolder: "drizzle" });
+    db.insert(users)
+      .values([
+        { id: ann, name: "Ann", email: "ann@example.com" },
+        { id: bob, name: "Bob", email: "bob@example.com" },
+      ])
+      .run();
+    db.insert(books).values({ id: "dune", title: "Dune" }).run();
+    db.insert(userBooks)
+      .values([
+        { userId: ann, bookId: "dune" },
+        { userId: bob, bookId: "dune" },
+      ])
+      .run();
+    categoryId = db
+      .insert(categories)
+      .values({ userId: ann, name: "Sci-fi", nameKey: "sci-fi" })
+      .returning()
+      .get().id;
+    db.insert(userBookCategories).values({ userId: ann, bookId: "dune", categoryId }).run();
+  });
+
+  const links = () => db.select().from(userBookCategories).all();
+
+  it("rejects a second category with the same name key for one user", () => {
+    const again = { userId: ann, name: "SCI-FI", nameKey: "sci-fi" };
+    expect(() => db.insert(categories).values(again).run()).toThrow();
+    db.insert(categories).values({ ...again, userId: bob }).run();
+  });
+
+  it("removes a category's links when it is deleted", () => {
+    db.delete(categories).where(eq(categories.id, categoryId)).run();
+    expect(links()).toEqual([]);
+    expect(db.select().from(userBooks).all()).toHaveLength(2);
+  });
+
+  it("removes a book's links when the user's book is removed", () => {
+    db.delete(userBooks)
+      .where(and(eq(userBooks.userId, ann), eq(userBooks.bookId, "dune")))
+      .run();
+    expect(links()).toEqual([]);
+  });
+
+  it("rejects a link to another user's category", () => {
+    expect(() =>
+      db.insert(userBookCategories).values({ userId: bob, bookId: "dune", categoryId }).run(),
+    ).toThrow();
+  });
+
+  it("rejects a link to a book the user doesn't have", () => {
+    db.delete(userBooks)
+      .where(and(eq(userBooks.userId, ann), eq(userBooks.bookId, "dune")))
+      .run();
+    expect(() =>
+      db.insert(userBookCategories).values({ userId: ann, bookId: "dune", categoryId }).run(),
     ).toThrow();
   });
 });

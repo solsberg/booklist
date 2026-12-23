@@ -9,13 +9,26 @@ import { importBooksAction } from "../actions";
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-export function ImportBooksForm() {
+type Props = {
+  categories: { id: string; name: string }[];
+  /** The category to start on, or "" for none. */
+  defaultCategoryId: string;
+};
+
+export function ImportBooksForm({ categories, defaultCategoryId }: Props) {
   const [state, action, pending] = useActionState(importBooksAction, {});
+  const categoryId = state.categoryId ?? defaultCategoryId;
 
   return (
     <>
       <form action={action} className="mt-8 rounded-xl border p-4">
-        <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+        <div
+          className={
+            categories.length > 0
+              ? "grid gap-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end"
+              : "grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end"
+          }
+        >
           <div className="grid gap-2">
             <Label htmlFor="file">CSV file</Label>
             <Input
@@ -37,6 +50,25 @@ export function ImportBooksForm() {
               defaultValue={state.status}
             />
           </div>
+          {categories.length > 0 && (
+            <div className="grid gap-2">
+              <Label htmlFor="categoryId">Category</Label>
+              <select
+                key={categoryId}
+                id="categoryId"
+                name="categoryId"
+                defaultValue={categoryId}
+                className="h-8 max-w-48 rounded-lg border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <option value="">No category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <Button type="submit" disabled={pending}>
             {pending ? "Importing…" : "Import books"}
           </Button>
@@ -53,7 +85,10 @@ export function ImportBooksForm() {
       )}
       {state.imported !== undefined && (
         <div role="status" className="mt-6">
-          <p className="font-medium">Imported {count(state.imported, "book")}.</p>
+          <p className="font-medium">
+            Imported {count(state.imported, "book")}
+            {state.categoryName && ` into ${state.categoryName}`}.
+          </p>
           {state.skipped && state.skipped.length > 0 && (
             <>
               <p className="mt-3 text-sm">Skipped {count(state.skipped.length, "row")}:</p>
