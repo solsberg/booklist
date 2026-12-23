@@ -1,8 +1,16 @@
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "./client";
+import { createCategory } from "./categories";
 import { users } from "./schema";
-import { addBook, importBooks, listBooks, setBookStatus } from "./user-books";
+import {
+  addBook,
+  countUncategorized,
+  importBooks,
+  listBooks,
+  setBookCategories,
+  setBookStatus,
+} from "./user-books";
 
 describe("user books", () => {
   let db: Db;
@@ -22,7 +30,7 @@ describe("user books", () => {
 
   it("adds a book to the chosen list", () => {
     const id = addBook(db, "ann", dune);
-    expect(listBooks(db, "ann")).toEqual([{ id, ...dune }]);
+    expect(listBooks(db, "ann")).toEqual([{ id, ...dune, categoryIds: [] }]);
   });
 
   it("only lists the user's own books", () => {
@@ -45,6 +53,65 @@ describe("user books", () => {
     const id = addBook(db, "ann", dune);
     expect(setBookStatus(db, "bob", id, "read")).toBe(false);
     expect(listBooks(db, "ann")[0].status).toBe("reading");
+  });
+
+  const category = (userId: string, name: string) => {
+    const result = createCategory(db, userId, name);
+    if (!("id" in result)) throw new Error("not created");
+    return result.id;
+  };
+  const titles = (userId: string, filter?: Parameters<typeof listBooks>[2]) =>
+    listBooks(db, userId, filter)
+      .map((book) => book.title)
+      .sort();
+
+  describe("categories", () => {
+    let sciFi: string;
+    let classics: string;
+
+    beforeEach(() => {
+      sciFi = category("ann", "Sci-fi");
+      classics = category("ann", "Classics");
+      addBook(db, "ann", { ...dune, categoryIds: [sciFi] });
+      addBook(db, "ann", { title: "Emma", author: null, status: "read", categoryIds: [sciFi, classics] });
+      addBook(db, "ann", { title: "Ulysses", author: null, status: "read" });
+    });
+
+    it("lists all books, one category's, or those with none", () => {
+      expect(titles("ann")).toEqual(["Dune", "Emma", "Ulysses"]);
+      expect(titles("ann", { categoryId: sciFi })).toEqual(["Dune", "Emma"]);
+      expect(titles("ann", { categoryId: classics })).toEqual(["Emma"]);
+      expect(titles("ann", "none")).toEqual(["Ulysses"]);
+      expect(countUncategorized(db, "ann")).toBe(1);
+    });
+
+    it("returns each book's categories", () => {
+      const emma = listBooks(db, "ann").find((book) => book.title === "Emma")!;
+      expect(emma.categoryIds.sort()).toEqual([sciFi, classics].sort());
+    });
+
+    it("does not add a book in another user's category", () => {
+      const bobs = category("bob", "Bob's");
+      expect(() => addBook(db, "ann", { ...dune, title: "Mine", categoryIds: [bobs] })).toThrow();
+      expect(titles("ann")).not.toContain("Mine");
+    });
+
+    it("replaces a book's categories", () => {
+      const id = listBooks(db, "ann").find((book) => book.title === "Dune")!.id;
+      expect(setBookCategories(db, "ann", id, [classics])).toBe(true);
+      expect(titles("ann", { categoryId: classics })).toEqual(["Dune", "Emma"]);
+      expect(titles("ann", { categoryId: sciFi })).toEqual(["Emma"]);
+      expect(setBookCategories(db, "ann", id, [])).toBe(true);
+      expect(titles("ann", "none")).toEqual(["Dune", "Ulysses"]);
+    });
+
+    it("does not change another user's book or use another user's category", () => {
+      const id = listBooks(db, "ann").find((book) => book.title === "Dune")!.id;
+      expect(setBookCategories(db, "bob", id, [])).toBe(false);
+      const bobs = category("bob", "Bob's");
+      expect(() => setBookCategories(db, "ann", id, [bobs])).toThrow();
+      expect(titles("ann", { categoryId: sciFi })).toEqual(["Dune", "Emma"]);
+    });
   });
 
   describe("importBooks", () => {
@@ -89,6 +156,24 @@ describe("user books", () => {
       importBooks(db, "bob", rows, "read");
       expect(importBooks(db, "ann", rows, "read").imported).toBe(2);
       expect(titlesAndStatus("bob")).toHaveLength(2);
+    });
+
+    it("puts new books and ones the user has in the chosen category", () => {
+      const sciFi = category("ann", "Sci-fi");
+      addBook(db, "ann", { title: "Dune", author: "Frank Herbert", status: "reading" });
+      expect(importBooks(db, "ann", rows, "read", sciFi)).toEqual({
+        imported: 1,
+        duplicates: [2],
+      });
+      expect(titles("ann", { categoryId: sciFi })).toEqual(["Dune", "Emma"]);
+      // A second import of the same file links nothing twice.
+      importBooks(db, "ann", rows, "read", sciFi);
+      expect(titles("ann", { categoryId: sciFi })).toEqual(["Dune", "Emma"]);
+    });
+
+    it("puts the books in no category when none is chosen", () => {
+      importBooks(db, "ann", rows, "read");
+      expect(titles("ann", "none")).toEqual(["Dune", "Emma"]);
     });
 
     it("adds nothing if any book can't be added", () => {

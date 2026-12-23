@@ -26,6 +26,7 @@ This is a web application to help people keep track of books that they want to r
 - `users`, `books`, and `user_books`, which links a user to a book.
 - `user_books` holds the status (want to read, reading, read), plus optional rating, notes and dates.
 - The three reading lists are filters on status, not separate tables.
+- `categories` belong to a user; `user_book_categories` links a user's book (`user_books`) to any number of that user's categories. Composite foreign keys stop a link to another user's category or book.
 
 ## Conventions
 - Get the database with `getDb()` from `src/db`. In server components, call `await connection()` before querying, or the result is fixed at build time.

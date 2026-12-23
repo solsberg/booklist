@@ -4,10 +4,17 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CategoryCheckboxes } from "@/components/category-checkboxes";
 import { StatusSelect } from "@/components/status-select";
 import { addBookAction } from "./actions";
 
-export function AddBookForm() {
+type Props = {
+  categories: { id: string; name: string }[];
+  /** Ticked when the form starts, and again after each book is added. */
+  defaultCategoryIds: string[];
+};
+
+export function AddBookForm({ categories, defaultCategoryIds }: Props) {
   const [state, action, pending] = useActionState(addBookAction, {});
 
   return (
@@ -41,6 +48,15 @@ export function AddBookForm() {
           Add book
         </Button>
       </div>
+      {categories.length > 0 && (
+        <CategoryCheckboxes
+          // As for the select: remount so the boxes typed before an error stay ticked.
+          key={state.categoryIds ? `typed:${state.categoryIds.join()}` : "default"}
+          categories={categories}
+          defaultCheckedIds={state.categoryIds ?? defaultCategoryIds}
+          className="mt-4"
+        />
+      )}
       {state.error && (
         <p id="add-book-error" role="alert" className="mt-3 text-sm text-destructive">
           {state.error}

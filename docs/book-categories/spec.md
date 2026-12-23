@@ -36,19 +36,20 @@ Allow the user to organize books into categories and view them accordingly.
 
 ### Details
 
-- **Category names:** a name is required, has a maximum length, and must be unique for the user. Names are compared ignoring case and surrounding spaces.
+- **Where:** categories are created, renamed and deleted on a separate categories page, reached from a "Manage categories" link beside the category selector.
+- **Category names:** a name is required, is at most 50 characters, and must be unique for the user. Names are compared ignoring case and surrounding spaces.
 - **Renaming:** the user can rename a category, under the same name rules.
-- **Deleting:** the user can delete a category. Its books stay in the collection and are only removed from that category. If the deleted category is the one selected, the view falls back to all books.
+- **Deleting:** the user can delete a category. The user confirms first, and is told how many books the category has. Its books stay in the collection and are only removed from that category. If the deleted category is the one selected, the view falls back to all books.
 - **Order:** categories are listed in alphabetical order in the selector.
-- **Assigning:** the user can choose a book's categories when adding it, and can later add or remove categories on a book. A book may have no category, in which case it appears only under all books or uncategorized. Removing a book from a category never removes it from the collection.
+- **Assigning:** the user can choose a book's categories when adding it, and can later add or remove categories from a "Categories" disclosure on the book's row. A book may have no category, in which case it appears only under all books or uncategorized. Removing a book from a category never removes it from the collection.
 - **Default when adding:** the pre-selected category can be cleared or changed, and other categories added, before the book is saved. When viewing all books, a new book has no category by default.
 - **Filtering:** the selected category narrows every reading-status list (want to read, reading, read).
-- **Selection in the URL:** the selected category is part of the page URL, so reloading, the back button and links keep it. An unknown or deleted category in the URL falls back to all books rather than showing an error.
+- **Selection in the URL:** the selected category is part of the page URL (`?category=<id>`, or `?category=none` for books without a category), so reloading, the back button and links keep it. An unknown or deleted category in the URL falls back to all books rather than showing an error.
 - **Counts and empty state:** each category shows how many books it has, and an empty category shows a message instead of empty lists.
-- **CSV import:** the user can optionally choose a single category for the imported books, alongside the reading status. When the import is started from a category view, that category is pre-selected. If there is a duplicate book during import, the existing book should be assigned to the selected category for this import.
+- **CSV import:** the user can optionally choose a single category for the imported books, alongside the reading status. When the import is started from a category view, that category is pre-selected. If there is a duplicate book during import, the existing book should be assigned to the selected category for this import. It is still reported as skipped, with the reason "already on your lists, added to <category>".
 - **Ownership:** categories belong to a user, and a book's categories are stored on the user's entry for it, not on the shared book record, so one user's categories are never visible to another.
 - **Removing a book:** when a book is removed from the collection, it is also removed from all its categories.
 
 ## Open questions
 
-_TBD_
+None.
